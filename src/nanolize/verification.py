@@ -1578,6 +1578,11 @@ def compare_result(
     if type(ran[0]) is int and type(ran[1]) is int and ran[1] < ran[0]:
         # Without case reports: the runner itself says that it ran fewer tests than on the original.
         return "regressed", "baseline_cases_not_executed"
+    if (type(ran[0]) is int and ran[0] > 0 and ran[1] is None and not isinstance(cases, dict)
+            and not current.get("output_truncated")):
+        # The original's runner said how many tests it ran and this run, whose output is whole, has no such
+        # line: a runner that ended before its summary (an import that exits with success) ran none of them.
+        return "regressed", "baseline_cases_not_executed"
     if check["compare"] == "output" and check["name"] in unstable and not judged:
         # The original's own output differed between runs; it is no oracle. Of a scenario that exited as
         # the original did nothing is left to compare: its runner exits 0 whatever the calls did, and none
@@ -5293,12 +5298,20 @@ def verify_repository(
         for name in dependency_paths
         if old["files"].get(name, {}).get("sha256") != before["files"].get(name, {}).get("sha256")
     ]
-    if modified_tests:
+    # A test the candidate adds is its own and may stay. A conftest.py it adds is read by pytest for every
+    # original test below it: it can skip or rewrite them, and a check judged by its exit code then passes.
+    added_conftests = [
+        name
+        for name, entry in before["files"].items()
+        if entry.get("kind") == "test" and PurePosixPath(name).name == "conftest.py" and name not in old["files"]
+    ]
+    if modified_tests or added_conftests:
         issues.append(
             _issue(
                 "original_tests_changed",
-                "Original tests or their inputs were modified or removed.",
-                sorted(modified_tests),
+                "Original tests or their inputs were modified or removed, or a conftest.py that pytest reads "
+                "for them was added.",
+                sorted(modified_tests + added_conftests),
             )
         )
     if modified_dependencies:

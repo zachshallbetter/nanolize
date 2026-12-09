@@ -279,6 +279,8 @@ def _portable_cases(baseline, root):
     for result in baseline["results"]:
         if isinstance(result.get("case_status"), dict):
             result["case_status"] = keyed(result["case_status"])
+        if isinstance(result.get("docstring_examples"), dict):  # named by the cases above, so stated as they are
+            result["docstring_examples"] = keyed(result["docstring_examples"])
     validity = baseline.get("validity", {})
     for pairs in validity.get("matrix", {}).values():
         for pair in pairs.values():
@@ -553,6 +555,9 @@ def export_refusals(path, plan, snapshot=None):
 def _result_fingerprints(results):
     keys = ("name", "status", "exit_code", "stdout_sha256", "stderr_sha256", "reason", "hash_seed", "case_status",
             "tests_ran",  # how many tests a runner without a case report ran: fewer on a candidate is a regression
+            # The digests of the examples the original's doctest cases ran (docstring_examples.pinned): without
+            # them a candidate that rewrote the examples passes under the original's case name.
+            "docstring_examples",
             "duration_seconds")  # the repair policy's beyond-timeout and slow-check rules read it
     # Of a compiled check's build (verification.build_outcome) only how it ended: a result whose build gave no
     # program timed no run, which a candidate's limit must not be taken from. The compiler's places are captured

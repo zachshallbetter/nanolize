@@ -529,6 +529,21 @@ class VerificationTests(unittest.TestCase):
         )
         self.assertEqual(self.verify(baseline)["status"], "checks_passed")
 
+    def test_an_added_conftest_cannot_claim_pass(self):
+        # Before: a candidate that broke the code and added a conftest.py that skips every original test
+        # was checks_passed with no issue, since pytest exits 0 for "2 skipped".
+        baseline = self.baseline()
+        for place in ["conftest.py", "tests/conftest.py"]:
+            with self.subTest(place=place):
+                added = self.root / place
+                added.write_text("import pytest\n\n\ndef pytest_collection_modifyitems(items):\n"
+                                 "    for item in items:\n        item.add_marker(pytest.mark.skip(reason='later'))\n")
+                result = self.verify(baseline)
+                added.unlink()
+                self.assertEqual(result["status"], "unverified")
+                issue, = [item for item in result["issues"] if item["code"] == "original_tests_changed"]
+                self.assertEqual(issue["paths"], [place])
+
     def test_narrow_scope_still_freezes_tests_and_dependency_inputs(self):
         (self.root / "requirements.txt").write_text("example==1\n")
         baseline = self.baseline(scope="app.py")

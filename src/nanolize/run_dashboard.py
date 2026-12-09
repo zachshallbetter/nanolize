@@ -3250,6 +3250,7 @@ class DashboardServer(ThreadingHTTPServer):
         self.cookies = {}
         self.last_request = time.monotonic()
         self.nonces = {}
+        self.nonce_lock = threading.Lock()  # handler threads read, prune and add to the table together
 
     def process_request(self, request, client_address):
         self.last_request = time.monotonic()
@@ -3481,14 +3482,19 @@ class DashboardHandler(BaseHTTPRequestHandler):
         values = self.headers.get_all("Authorization", [])
         match = len(values) == 1 and re.fullmatch(r"Nanolize ([0-9]{1,12}):([a-f0-9]{32}):[a-f0-9]{64}", values[0])
         now, used = time.time(), self.server.nonces
-        if not match or abs(now - int(match.group(1))) > 60 or match.group(2) in used:
+        if not match or abs(now - int(match.group(1))) > 60:
             return False
         expected = _signature(self.server.control_token, self.path, match.group(1), match.group(2))
         if not hmac.compare_digest(expected.encode(), values[0].encode()):
             return False
-        for nonce in [key for key, seen in used.items() if now - seen > 120]:
-            del used[nonce]
-        used[match.group(2)] = now
+        # One thread at a time: two requests that pruned together deleted the same nonce twice, and two
+        # that carried one signature both found it unused.
+        with self.server.nonce_lock:
+            if match.group(2) in used:
+                return False
+            for nonce in [key for key, seen in used.items() if now - seen > 120]:
+                del used[nonce]
+            used[match.group(2)] = now
         return True
 
     def do_GET(self):

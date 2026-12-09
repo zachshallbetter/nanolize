@@ -5,5 +5,8 @@ recursive-include .pi *.ts
 recursive-include .claude-plugin *.json
 recursive-include .codex-plugin *.json
 recursive-include scripts *.py
-recursive-include docs *.md *.png *.html
-recursive-include examples *.py *.md *.json *.jsonl *.yaml *.cpp *.h *.sh
+recursive-include docs *.md *.png *.html *.json *.gif
+recursive-include examples *.py *.md *.json *.jsonl *.yaml *.cpp *.h *.sh *.mjs
+include SECURITY.md
+recursive-include .agents *.json
+recursive-include tests *.py *.cjs *.mjs *.json

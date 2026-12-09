@@ -1054,3 +1054,36 @@ class VerificationBundleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+DOCTESTED = ('def value():\n    """The number.\n\n    >>> value()\n    7\n    """\n    return 7\n')
+
+
+@unittest.skipUnless(__import__("importlib.util").util.find_spec("pytest"), "needs pytest")
+class BundledDocstringExamplesTests(unittest.TestCase):
+    """The examples of the docstrings the original's doctest cases ran, through a bundle."""
+    capture, bundle, candidate, verify = (VerificationBundleTests.capture, VerificationBundleTests.bundle,
+                                          VerificationBundleTests.candidate, VerificationBundleTests.verify)
+
+    def setUp(self):
+        VerificationBundleTests.setUp(self)
+        (self.root / "core.py").write_text(DOCTESTED)
+        self.manifest["checks"].append({
+            "name": "doctests", "capabilities": ["core"], "inputs": ["tests/oracle.txt"],
+            "argv": [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--doctest-modules", "--pyargs", "core",
+                     "--junitxml={junit_path}"],
+            "runtime": {"python": True, "modules": ["core"]}})
+
+    def doctests(self, result):
+        item, = [check for check in result["checks"] if check["name"] == "doctests"]
+        return item
+
+    def test_a_candidate_that_rewrote_the_examples_does_not_pass_under_the_originals_case(self):
+        _, exported = self.bundle()
+        candidate = self.candidate()
+        self.assertEqual(self.doctests(self.verify(candidate, exported))["status"], "passed")
+        # Another number and examples that say so: the case of the same name passes on its own.
+        (candidate / "core.py").write_text(DOCTESTED.replace("7", "8"))
+        item = self.doctests(self.verify(candidate, exported))
+        self.assertEqual((item["status"], item.get("reason")), ("regressed", "baseline_cases_not_executed"), item)
+        self.assertEqual(item["current"]["docstring_examples_changed"], ["core::core.value"])

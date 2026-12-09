@@ -2414,3 +2414,53 @@ class StageModelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SignedControlTests(unittest.TestCase):
+    """The table of used signatures, read and pruned from the server's handler threads."""
+
+    def handler(self, server, authorization):
+        from email.message import Message
+        handler = rd.DashboardHandler.__new__(rd.DashboardHandler)
+        handler.server, handler.path, handler.headers = server, "/_control/status", Message()
+        handler.headers["Authorization"] = authorization
+        return handler
+
+    def server(self, nonces):
+        from types import SimpleNamespace
+        return SimpleNamespace(nonces=nonces, control_token="token", nonce_lock=threading.Lock())
+
+    def test_two_requests_that_prune_together_are_both_answered(self):
+        meet = threading.Barrier(2)
+
+        class Table(dict):
+            def items(self):  # both threads have read the stale nonces before either deletes one
+                listed = list(super().items())
+                try:
+                    meet.wait(timeout=0.5)
+                except threading.BrokenBarrierError:
+                    pass
+                return listed
+
+        server = self.server(Table({"%032x" % number: time.time() - 500 for number in range(8)}))
+        answers, errors = [], []
+
+        def call():
+            try:
+                answers.append(self.handler(server, rd._signature("token", "/_control/status"))._signed())
+            except Exception as error:  # what a handler thread would die of
+                errors.append(error)
+
+        threads = [threading.Thread(target=call) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual((errors, answers), ([], [True, True]))
+        self.assertEqual(len(server.nonces), 2)
+
+    def test_a_signature_is_accepted_once(self):
+        server = self.server({})
+        authorization = rd._signature("token", "/_control/status")
+        self.assertTrue(self.handler(server, authorization)._signed())
+        self.assertFalse(self.handler(server, authorization)._signed())
