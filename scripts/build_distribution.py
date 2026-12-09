@@ -16,7 +16,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN_DIRECTORIES = (".antigravity-plugin", ".codex-plugin", ".claude-plugin", ".pi", "skills")
+# .agents holds the Codex marketplace file: without it the unpacked plugin cannot be added as a marketplace.
+PLUGIN_DIRECTORIES = (".agents", ".antigravity-plugin", ".codex-plugin", ".claude-plugin", ".pi", "skills")
 PLUGIN_FILES = (
     "mcp_config.json", "package.json",
     "scripts/plugin_mcp_launcher.py", "LICENSE", "README.md", "docs/manual.md", "docs/manual.zh-CN.md",
@@ -24,6 +25,7 @@ PLUGIN_FILES = (
     "docs/reliable-workflows.md", "docs/capability-planner.png",
     "docs/structure-index.md", "docs/graph-rewrite.md", "docs/post-nanolize-reports.md",
     "docs/run-page.md", "docs/run-page-demo.html",  # the manuals link the run page and its demo
+    "docs/node-projects.md", "docs/other-languages.md",  # the nanolize-run skill sends its reader to both
     "docs/agent-knowledge.md", "examples/knowledge-demo/README.md",
     "examples/knowledge-demo/enrichment.json",
     "examples/run_understanding_demo.py",

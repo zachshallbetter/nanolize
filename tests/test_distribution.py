@@ -194,6 +194,22 @@ class DistributionTests(unittest.TestCase):
             self.assertTrue(name in builder.PLUGIN_FILES or name.startswith("skills/"), name)
             self.assertTrue((root / name).is_file(), name)
 
+    def test_every_file_a_skill_links_to_is_in_the_plugin(self):
+        # Before: the nanolize-run skill linked docs/node-projects.md and docs/other-languages.md, which the
+        # plugin left out, so an agent that followed the link in an installed plugin found no file.
+        root = Path(__file__).resolve().parents[1]
+        packaged = set(builder.PLUGIN_FILES)
+        missing = []
+        for skill in sorted((root / "skills").rglob("*.md")):
+            for target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", skill.read_text()):
+                if "://" in target or target.startswith("mailto:"):
+                    continue
+                name = os.path.normpath(os.path.join(skill.parent.relative_to(root), target)).replace(os.sep, "/")
+                if not (name in packaged or name.split("/")[0] in builder.PLUGIN_DIRECTORIES):
+                    missing.append(skill.relative_to(root).as_posix() + " -> " + name)
+        self.assertEqual(missing, [])
+        self.assertIn(".agents", builder.PLUGIN_DIRECTORIES)  # the Codex marketplace file
+
     def test_the_plugin_names_the_structure_index_and_holds_the_sample_project_whole(self):
         root = Path(__file__).resolve().parents[1]
         self.assertEqual(len(set(builder.PLUGIN_FILES)), len(builder.PLUGIN_FILES))
