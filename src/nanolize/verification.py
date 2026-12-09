@@ -1578,6 +1578,11 @@ def compare_result(
     if type(ran[0]) is int and type(ran[1]) is int and ran[1] < ran[0]:
         # Without case reports: the runner itself says that it ran fewer tests than on the original.
         return "regressed", "baseline_cases_not_executed"
+    if (type(ran[0]) is int and ran[0] > 0 and ran[1] is None and not isinstance(cases, dict)
+            and not current.get("output_truncated")):
+        # The original's runner said how many tests it ran and this run, whose output is whole, has no such
+        # line: a runner that ended before its summary (an import that exits with success) ran none of them.
+        return "regressed", "baseline_cases_not_executed"
     if check["compare"] == "output" and check["name"] in unstable and not judged:
         # The original's own output differed between runs; it is no oracle. Of a scenario that exited as
         # the original did nothing is left to compare: its runner exits 0 whatever the calls did, and none

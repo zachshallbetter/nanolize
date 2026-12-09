@@ -297,9 +297,26 @@ class DiscoveredCasesTests(unittest.TestCase):
         check = {"name": "c", "compare": "exit"}
         passed = {"status": "passed", "exit_code": 0}
         for before, after, expected in ((4, 4, ("passed", None)), (4, 5, ("passed", None)), (None, 3, ("passed", None)),
-                                        (4, None, ("passed", None)), (4, 3, ("regressed", "baseline_cases_not_executed"))):
+                                        (0, None, ("passed", None)), (4, 3, ("regressed", "baseline_cases_not_executed")),
+                                        # Before: passed. The original counted its tests and this run printed no count.
+                                        (4, None, ("regressed", "baseline_cases_not_executed"))):
             self.assertEqual(verification.compare_result(check, {**passed, "tests_ran": before}, {**passed, "tests_ran": after}),
                              expected, (before, after))
+        # Output that was cut holds no summary to read, so nothing is concluded from its absence.
+        self.assertEqual(verification.compare_result(check, {**passed, "tests_ran": 4}, {**passed, "output_truncated": True}),
+                         ("passed", None))
+
+    def test_a_run_that_ends_with_success_before_its_runner_counts_is_not_the_originals_run(self):
+        (self.root / "tests/__init__.py").write_text("")
+        (self.root / "tests/test_core.py").write_text(
+            "import unittest\n\nimport pkg.core\n\n\n"
+            "class Core(unittest.TestCase):\n    def test_double(self):\n        self.assertEqual(pkg.core.double(3), 6)\n")
+        verify = self.compared({"name": "unit", "timeout": 120, "argv": [sys.executable, "-B", "-m", "unittest", "tests.test_core"]})
+        self.assertEqual(verification._load_baseline(self.baseline)["results"][0]["tests_ran"], 1)
+        # Wrong code that leaves the interpreter with success when it is imported: unittest prints no "Ran".
+        status, reason, current = verify("import sys\n\n\ndef double(value):\n    return value * 3\n\n\nsys.exit(0)\n")
+        self.assertEqual((current["status"], current["exit_code"], current.get("tests_ran")), ("passed", 0, None))
+        self.assertEqual((status, reason), ("regressed", "baseline_cases_not_executed"))
 
     def test_the_author_is_told_which_of_its_objects_and_how_many_tests_never_a_test_name(self):
         from nanolize.repair_policy import classify_verification_failures
