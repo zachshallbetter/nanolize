@@ -71,10 +71,10 @@ Size tokens are static repository content, not the input/output tokens consumed 
 
 ## 1. Install and try the demos
 
-Requires Python 3.11+ and Git. Use an account with access to this repository to install main (check out the branch first when reviewing an unmerged change):
+Requires Python 3.11+ and Git. Install main from a clone (check out the branch first when reviewing an unmerged change):
 
 ```bash
-git clone --branch main git@github.com:NVlabs/nanolize.git nanolize
+git clone --branch main https://github.com/NVlabs/nanolize.git nanolize
 cd nanolize
 python3 -m venv .venv
 . .venv/bin/activate
@@ -145,7 +145,7 @@ This repository is also a Codex plugin marketplace ([.agents/plugins/marketplace
 
 ```bash
 python -m pip install /path/to/nanolize          # runtime for the plugin's MCP server
-codex plugin marketplace add git@github.com:NVlabs/nanolize.git
+codex plugin marketplace add https://github.com/NVlabs/nanolize.git
 codex plugin add nanolize@nanolize
 ```
 
@@ -232,7 +232,7 @@ This repository is also a Claude Code plugin marketplace ([.claude-plugin/market
    ```bash
    python3 -m venv ~/.local/share/nanolize/venv                 # Python 3.11 or later
    ~/.local/share/nanolize/venv/bin/pip install /path/to/nanolize
-   ln -s ~/.local/share/nanolize/venv/bin/nanolize ~/.local/bin/nanolize
+   mkdir -p ~/.local/bin && ln -sf ~/.local/share/nanolize/venv/bin/nanolize ~/.local/bin/nanolize
    ```
 
    The plugin starts its MCP server with `python3`. That interpreter is seldom the environment nanolize was installed in, so the launcher then starts the `nanolize` command it finds on `PATH`; installing nanolize into that `python3` works as well. Either way the command refuses a runtime whose version is not the plugin's.
@@ -242,11 +242,11 @@ This repository is also a Claude Code plugin marketplace ([.claude-plugin/market
 2. Add the marketplace and install the plugin (for the user, which is the default scope):
 
    ```bash
-   claude plugin marketplace add git@github.com:NVlabs/nanolize.git   # append #BRANCH for another branch; a path to a clean clone also works
+   claude plugin marketplace add https://github.com/NVlabs/nanolize.git   # append #BRANCH for another branch; a path to a clean clone also works
    claude plugin install nanolize@nanolize
    ```
 
-   A marketplace added from a Git address is cloned without a prompt, so the host must be in `known_hosts` and the key must need no passphrase. The plugin is then a copy under `~/.claude/plugins/cache/`; a marketplace added from a local path is read in place.
+   A marketplace added from a Git address is cloned without a prompt, so with an SSH address the host must be in `known_hosts` and the key must need no passphrase. The plugin is then a copy under `~/.claude/plugins/cache/`; a marketplace added from a local path is read in place.
 
 3. Check it, without starting a conversation:
 
@@ -272,7 +272,7 @@ This repository ships a native Antigravity plugin manifest ([.antigravity-plugin
    ```bash
    python3 -m venv ~/.local/share/nanolize/venv                 # Python 3.11 or later
    ~/.local/share/nanolize/venv/bin/pip install /path/to/nanolize
-   ln -s ~/.local/share/nanolize/venv/bin/nanolize ~/.local/bin/nanolize
+   mkdir -p ~/.local/bin && ln -sf ~/.local/share/nanolize/venv/bin/nanolize ~/.local/bin/nanolize
    ```
 
 2. Validate and install the plugin from a clean clone (or unpacked `nanolize-plugin-<version>.zip`; `agy plugin install` copies the whole directory and refuses external symlinks such as an in-tree `.venv`):

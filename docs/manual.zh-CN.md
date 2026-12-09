@@ -73,10 +73,10 @@ CLI、MCP 和 [simplify-code Skill](../skills/simplify-code/SKILL.md) 使用同�
 
 ## 1. 安装与快速体验
 
-需要 Python 3.11+ 和 Git。使用有权访问本仓库的账号安装 main（评审尚未合并的修改时，先 checkout 对应分支再安装）：
+需要 Python 3.11+ 和 Git。从 clone 安装 main（评审尚未合并的修改时，先 checkout 对应分支再安装）：
 
 ```bash
-git clone --branch main git@github.com:NVlabs/nanolize.git nanolize
+git clone --branch main https://github.com/NVlabs/nanolize.git nanolize
 cd nanolize
 python3 -m venv .venv
 . .venv/bin/activate
@@ -132,7 +132,7 @@ nanolize serve
 
 ```bash
 python -m pip install /path/to/nanolize          # 插件 MCP server 所需的运行时
-codex plugin marketplace add git@github.com:NVlabs/nanolize.git
+codex plugin marketplace add https://github.com/NVlabs/nanolize.git
 codex plugin add nanolize@nanolize
 ```
 
@@ -219,7 +219,7 @@ reset 只删除 nanolize 为该仓库产生的内容：仓库旁的工作目录�
    ```bash
    python3 -m venv ~/.local/share/nanolize/venv                 # Python 3.11 或更新
    ~/.local/share/nanolize/venv/bin/pip install /path/to/nanolize
-   ln -s ~/.local/share/nanolize/venv/bin/nanolize ~/.local/bin/nanolize
+   mkdir -p ~/.local/bin && ln -sf ~/.local/share/nanolize/venv/bin/nanolize ~/.local/bin/nanolize
    ```
 
    插件用 `python3` 启动它的 MCP server。这个解释器通常不是安装 nanolize 的那个环境，这时启动脚本会改用 `PATH` 上找到的 `nanolize` 命令；把 nanolize 直接装进这个 `python3` 也可以。两种情况下，版本和插件不一致的运行时都会被拒绝。
@@ -229,11 +229,11 @@ reset 只删除 nanolize 为该仓库产生的内容：仓库旁的工作目录�
 2. 添加 marketplace 并安装插件（默认装在用户级）：
 
    ```bash
-   claude plugin marketplace add git@github.com:NVlabs/nanolize.git   # 其他分支在末尾加 #分支名；也可以给一个干净 clone 的路径
+   claude plugin marketplace add https://github.com/NVlabs/nanolize.git   # 其他分支在末尾加 #分支名；也可以给一个干净 clone 的路径
    claude plugin install nanolize@nanolize
    ```
 
-   从 Git 地址添加时不会出现交互提示，所以主机要已在 `known_hosts` 里、密钥不能带口令。插件随后是 `~/.claude/plugins/cache/` 下的一份副本；从本地路径添加的 marketplace 则直接读取那个目录。
+   从 Git 地址添加时不会出现交互提示，所以使用 SSH 地址时主机要已在 `known_hosts` 里、密钥不能带口令。插件随后是 `~/.claude/plugins/cache/` 下的一份副本；从本地路径添加的 marketplace 则直接读取那个目录。
 
 3. 不用开对话就能检查：
 
@@ -259,7 +259,7 @@ nanolize 有更新之后，重新安装运行时并刷新插件：先 `claude pl
    ```bash
    python3 -m venv ~/.local/share/nanolize/venv                 # Python 3.11 或更新
    ~/.local/share/nanolize/venv/bin/pip install /path/to/nanolize
-   ln -s ~/.local/share/nanolize/venv/bin/nanolize ~/.local/bin/nanolize
+   mkdir -p ~/.local/bin && ln -sf ~/.local/share/nanolize/venv/bin/nanolize ~/.local/bin/nanolize
    ```
 
 2. 从干净的 clone（或解压后的 `nanolize-plugin-<版本>.zip`）校验并安装插件（`agy plugin install` 会完整复制目录，并拒绝指向目录外的符号链接，因此不要把 `.venv` 放在插件源目录里）：
